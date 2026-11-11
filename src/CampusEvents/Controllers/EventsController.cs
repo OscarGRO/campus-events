@@ -16,7 +16,7 @@ public class EventsController : Controller
 {
 	_logger.LogInformation("Handling request for the CEMS Events page.");
 
-	var featuredEventTitle = "Campus Sustainability Fair";
+	var featuredEventTitle = "Student Research Showcase";
 
 	return View(model: featuredEventTitle);
 }
