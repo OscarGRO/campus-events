@@ -54,6 +54,19 @@ On macOS/Linux, use the instructor-provided SQL Server endpoint instead of Local
 
 The Development run seeds sample Categories, an organizer, and five Events. The automated tests create their own GUID-named SQL Server databases from the real migration (default `(localdb)\MSSQLLocalDB`, or `CEMS_TEST_SQLSERVER` pointing to `master`) and delete only those databases.
 
+## Development accounts (Lesson 4)
+
+Development startup seeds an Organizer (`seed-organizer-001`) and an Administrator (`seed-administrator-001`). Set their credentials in User Secrets (never in tracked files):
+
+```cmd
+dotnet user-secrets set "SeedAccounts:Administrator:Email" "admin@campus.local" --project src\CampusEvents
+dotnet user-secrets set "SeedAccounts:Administrator:Password" "<your password>" --project src\CampusEvents
+dotnet user-secrets set "SeedAccounts:Organizer:Email" "organizer@campus.local" --project src\CampusEvents
+dotnet user-secrets set "SeedAccounts:Organizer:Password" "<your password>" --project src\CampusEvents
+```
+
+Passwords need at least 8 characters with an uppercase letter, a lowercase letter, and a digit.
+
 ## Current scope
 
 - `/Events` lists Published upcoming Events from SQL Server, ordered by start time and then Id, with:
@@ -61,4 +74,5 @@ The Development run seeds sample Categories, an organizer, and five Events. The 
   - pages of 10, 25, or 50 Events (default 10), First/Previous/Next/Last links that keep the current criteria, and a result range;
   - an empty-state message when nothing matches, and an HTTP 400 page for unsupported `pageSize` values.
 - `/Events/Details/{id}` shows a Published Event with its Category, Organizer, schedule, location, and configured capacity, or a controlled HTTP 404 page.
-- EF Core models, the `InitialCemsCatalog` migration, a Development-only seed initializer, and SQL Server-backed xUnit controller and HTTP integration tests.
+- Account registration, login, and antiforgery-protected logout with ASP.NET Core Identity; a protected `/Participant` page; Organizer and Administrator roles.
+- EF Core models, the `InitialCemsCatalog` and `AddIdentityAuthentication` migrations, a Development-only seed initializer, and SQL Server-backed xUnit controller, catalog HTTP, and authentication HTTP tests.
