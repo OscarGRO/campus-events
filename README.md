@@ -56,6 +56,9 @@ The Development run seeds sample Categories, an organizer, and five Events. The 
 
 ## Current scope
 
-- `/Events` lists Published upcoming Events from SQL Server, ordered by start time and then Id.
+- `/Events` lists Published upcoming Events from SQL Server, ordered by start time and then Id, with:
+  - optional title/location search and Category filter (combined with AND);
+  - pages of 10, 25, or 50 Events (default 10), First/Previous/Next/Last links that keep the current criteria, and a result range;
+  - an empty-state message when nothing matches, and an HTTP 400 page for unsupported `pageSize` values.
 - `/Events/Details/{id}` shows a Published Event with its Category, Organizer, schedule, location, and configured capacity, or a controlled HTTP 404 page.
-- EF Core models, the `InitialCemsCatalog` migration, a Development-only seed initializer, and SQL Server-backed xUnit regression tests.
+- EF Core models, the `InitialCemsCatalog` migration, a Development-only seed initializer, and SQL Server-backed xUnit controller and HTTP integration tests.
