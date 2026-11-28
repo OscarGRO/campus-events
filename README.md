@@ -34,6 +34,28 @@ dotnet package update --vulnerable --project src/CampusEvents
 
 Open the URL printed by the application and select Events.
 
+## Development database setup (Windows LocalDB)
+
+1. Confirm LocalDB: `sqllocaldb info MSSQLLocalDB`
+2. Store the Development connection in User Secrets (never in tracked `appsettings` files):
+
+```cmd
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=(localdb)\MSSQLLocalDB;Database=CampusEventsDb;Trusted_Connection=True;MultipleActiveResultSets=true" --project src\CampusEvents
+```
+
+3. Restore the EF CLI and apply the migration:
+
+```cmd
+dotnet tool restore
+dotnet ef database update --project src\CampusEvents --startup-project src\CampusEvents -- --environment Development
+```
+
+On macOS/Linux, use the instructor-provided SQL Server endpoint instead of LocalDB.
+
+The Development run seeds sample Categories, an organizer, and five Events. The automated tests create their own GUID-named SQL Server databases from the real migration (default `(localdb)\MSSQLLocalDB`, or `CEMS_TEST_SQLSERVER` pointing to `master`) and delete only those databases.
+
 ## Current scope
 
-The application serves Home, Privacy, and Events pages through MVC, with shared navigation, project-owned CSS, and a controller-provided event title. It also includes an xUnit test project.
+- `/Events` lists Published upcoming Events from SQL Server, ordered by start time and then Id.
+- `/Events/Details/{id}` shows a Published Event with its Category, Organizer, schedule, location, and configured capacity, or a controlled HTTP 404 page.
+- EF Core models, the `InitialCemsCatalog` migration, a Development-only seed initializer, and SQL Server-backed xUnit regression tests.

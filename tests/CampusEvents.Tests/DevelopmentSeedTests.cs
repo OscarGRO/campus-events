@@ -20,9 +20,9 @@ public class DevelopmentSeedTests
 	}
 
 	[Theory]
-	[InlineData(false, false, 5, 5)]
-	[InlineData(true, false, 6, 5)]
-	[InlineData(false, true, 5, 5)]
+	[InlineData(false, false, 6, 6)]
+	[InlineData(true, false, 7, 6)]
+	[InlineData(false, true, 6, 6)]
 	public async Task SeedAsync_IsIdempotentWithEmptyAndPartialDevelopmentData(
 		bool includeUnrelatedEvent,
 		bool includeExistingSample,

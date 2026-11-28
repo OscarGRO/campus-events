@@ -12,8 +12,7 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 		"Connection string 'DefaultConnection' was not found.");
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-	options.UseSqlServer(connectionString));  // comment for MacOS or Linux
-/*options.UseSqlite(connectionString));   // uncomment for MacOS or Linux*/
+	options.UseSqlServer(connectionString));
 
 // Supply the system clock to time-dependent application code.
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
