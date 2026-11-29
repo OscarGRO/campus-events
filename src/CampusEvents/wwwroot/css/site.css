@@ -571,3 +571,23 @@ textarea:focus-visible {
 		text-align: center;
 	}
 }
+
+/* Lesson 7: My Registrations list */
+.registration-list {
+	display: grid;
+	gap: 1rem;
+}
+
+.registration-item {
+	padding: 1rem;
+	border: 1px solid currentColor;
+	border-radius: 0.35rem;
+}
+
+.registration-item h2 {
+	margin-top: 0;
+}
+
+.registration-item .event-meta {
+	margin-bottom: 1rem;
+}
