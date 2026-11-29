@@ -37,6 +37,7 @@ public class AuthenticationHttpTests
 		{
 			builder.UseEnvironment("Testing");
 			builder.UseSetting("ConnectionStrings:DefaultConnection", database.ConnectionString);
+			builder.UseSetting("RateLimiting:AccountPost:PermitLimit", "1000");
 
 			// Resolve the application content root for the integration-test host.
 			string solutionRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
@@ -46,7 +47,9 @@ public class AuthenticationHttpTests
 			builder.ConfigureAppConfiguration((_, configuration) =>
 				configuration.AddInMemoryCollection(new Dictionary<string, string?>
 				{
-					["ConnectionStrings:DefaultConnection"] = database.ConnectionString
+					["ConnectionStrings:DefaultConnection"] = database.ConnectionString,
+					// Lesson 9: generous account-form budget; the limiter itself is tested separately.
+					["RateLimiting:AccountPost:PermitLimit"] = "1000"
 				}));
 
 			// Replace the EF Core registration to use the same isolated database.

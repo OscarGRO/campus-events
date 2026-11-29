@@ -19,6 +19,8 @@ public class HomeController : Controller
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error()
     {
+        // Reached through the non-Development exception handler (GET and POST failures) or directly.
+        Response.StatusCode = StatusCodes.Status500InternalServerError;
         return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
     }
 }

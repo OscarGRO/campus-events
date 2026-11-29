@@ -17,7 +17,7 @@ using Xunit;
 
 namespace CampusEvents.Tests;
 
-public class OrganizerEventHttpTests
+public partial class OrganizerEventHttpTests
 {
 	private const string OwnerEmail = "owner@example.test";
 	private const string OtherEmail = "other@example.test";
@@ -32,20 +32,33 @@ public class OrganizerEventHttpTests
 		return clock;
 	}
 
-	private static WebApplicationFactory<Program> CreateHost(IsolatedSqlServerDatabase database, FakeTimeProvider clock)
+	// Lesson 9: accepts any TimeProvider, optional extra settings and test services. Its default account-form
+	// budget is generous so ordinary sign-ins in a test never meet the production-style rate limit.
+	private static WebApplicationFactory<Program> CreateHost(IsolatedSqlServerDatabase database, TimeProvider clock,
+		IDictionary<string, string?>? settings = null, Action<IServiceCollection>? configureServices = null)
 	{
+		var values = new Dictionary<string, string?>
+		{
+			["ConnectionStrings:DefaultConnection"] = database.ConnectionString,
+			["RateLimiting:AccountPost:PermitLimit"] = "1000"
+		};
+		foreach (var (key, value) in settings ?? new Dictionary<string, string?>())
+		{
+			values[key] = value;
+		}
+
 		return new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
 		{
 			builder.UseEnvironment("Testing");
-			builder.UseSetting("ConnectionStrings:DefaultConnection", database.ConnectionString);
+			foreach (var (key, value) in values)
+			{
+				builder.UseSetting(key, value);
+			}
 
 			// Resolve the application content root for the integration-test host.
 			string solutionRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
 			builder.UseContentRoot(Path.Combine(solutionRoot, "src", "CampusEvents"));
-			builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
-				{
-					["ConnectionStrings:DefaultConnection"] = database.ConnectionString
-				}));
+			builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(values));
 			builder.ConfigureTestServices(services =>
 			{
 				services.RemoveAll<DbContextOptions<ApplicationDbContext>>();
@@ -53,6 +66,7 @@ public class OrganizerEventHttpTests
 				services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(database.ConnectionString));
 				services.RemoveAll<TimeProvider>();
 				services.AddSingleton<TimeProvider>(clock);
+				configureServices?.Invoke(services);
 			});
 		});
 	}
