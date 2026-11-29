@@ -500,3 +500,74 @@ textarea:focus-visible {
 		flex: 1 1 100%;
 	}
 }
+
+/* Lesson 6: lifecycle feedback, actions, and confirmation */
+.status-message, .error-message {
+	padding: 0.75rem 1rem;
+	margin-bottom: 1rem;
+	border: 1px solid currentColor;
+	border-radius: 0.35rem;
+}
+
+.event-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.event-action-form {
+	margin: 0;
+}
+
+.button-danger {
+	display: inline-block;
+	border: 1px solid currentColor;
+	border-radius: 0.3rem;
+	padding: 0.55rem 0.85rem;
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.button-danger:focus-visible, .button-primary:focus-visible, .button-secondary:focus-visible {
+	outline: 3px solid currentColor;
+	outline-offset: 2px;
+}
+
+.confirmation-panel {
+	max-width: 42rem;
+	padding: 1rem;
+	border: 1px solid currentColor;
+	border-radius: 0.35rem;
+}
+
+/* Lesson 6 exercise: distinguish outcome notices and destructive controls without relying on color alone */
+.status-message {
+	color: #1a5e20;
+	background-color: #edf7ee;
+}
+
+.error-message {
+	color: #8a1c1c;
+	background-color: #fdeeee;
+}
+
+.button-danger {
+	color: #8a1c1c;
+	background-color: #ffffff;
+	text-decoration: none;
+}
+
+.confirmation-panel .event-meta {
+	margin-bottom: 1rem;
+}
+
+@media (max-width: 40rem) {
+	.form-actions form button,
+	.event-actions > *,
+	.event-action-form button {
+		width: 100%;
+		text-align: center;
+	}
+}
