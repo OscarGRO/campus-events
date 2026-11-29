@@ -52,7 +52,7 @@ dotnet ef database update --project src\CampusEvents --startup-project src\Campu
 
 On macOS/Linux, use the instructor-provided SQL Server endpoint instead of LocalDB.
 
-The Development run seeds sample Categories, an organizer, and five Events. The automated tests create their own GUID-named SQL Server databases from the real migration (default `(localdb)\MSSQLLocalDB`, or `CEMS_TEST_SQLSERVER` pointing to `master`) and delete only those databases.
+The Development run seeds sample Categories, an organizer, and six Events. The automated tests create their own GUID-named SQL Server databases from the real migration (default `(localdb)\MSSQLLocalDB`, or `CEMS_TEST_SQLSERVER` pointing to `master`) and delete only those databases.
 
 ## Development accounts (Lesson 4)
 
@@ -75,4 +75,5 @@ Passwords need at least 8 characters with an uppercase letter, a lowercase lette
   - an empty-state message when nothing matches, and an HTTP 400 page for unsupported `pageSize` values.
 - `/Events/Details/{id}` shows a Published Event with its Category, Organizer, schedule, location, and configured capacity, or a controlled HTTP 404 page.
 - Account registration, login, and antiforgery-protected logout with ASP.NET Core Identity; a protected `/Participant` page; Organizer and Administrator roles.
-- EF Core models, the `InitialCemsCatalog` and `AddIdentityAuthentication` migrations, a Development-only seed initializer, and SQL Server-backed xUnit controller, catalog HTTP, and authentication HTTP tests.
+- Organizer Event management (Lesson 5): `/Events/Manage` lists only the signed-in Organizer's Events (all statuses); `/Events/Create` saves a validated Draft owned by the current Organizer; `/Events/Edit/{id}` edits only the Organizer's own Draft Events (other IDs return 404). Owner, status, and created time are always set by the server.
+- EF Core models, the `InitialCemsCatalog` and `AddIdentityAuthentication` migrations, a Development-only seed initializer, and SQL Server-backed xUnit controller, catalog HTTP, and authentication HTTP tests, plus Organizer create/edit HTTP tests.

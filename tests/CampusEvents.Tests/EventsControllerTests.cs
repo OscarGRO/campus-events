@@ -40,7 +40,8 @@ public class EventsControllerTests
 		var httpContext = new DefaultHttpContext();
 		httpContext.Request.QueryString = new QueryString(queryString);
 
-		var controller = new EventsController(NullLogger<EventsController>.Instance, context, clock)
+		// UserManager is unused by the anonymous catalog actions; Organizer actions are covered by OrganizerEventHttpTests.
+		var controller = new EventsController(NullLogger<EventsController>.Instance, context, clock, null!)
 		{
 			ControllerContext = new ControllerContext
 			{
