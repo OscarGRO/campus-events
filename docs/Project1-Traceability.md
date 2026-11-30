@@ -1,0 +1,73 @@
+# Project 1 — CEMS traceability and acceptance evidence
+
+The complete SRS matrix (UC-001–UC-008, AC-001–AC-013, NFR families) is in [`/RTM.md`](../RTM.md). This file holds the status legend, the Lesson 9 records, and the evidence context the matrix refers to. Lesson 1–8 records keep their original dates in `docs/traceability.md` and `docs/lesson-0N-traceability.md`.
+
+## Requirement status legend
+
+- PLANNED: requirement-related implementation is scheduled.
+- DEFERRED: requirement-related work has an explicit approved deferral.
+- PARTIAL: only part of the required scope is complete or supported by observed results.
+- IMPLEMENTED—UNVERIFIED: implementation exists; the relevant observed check is outstanding.
+- VERIFIED FOR LESSON SLICE: a bounded behavior has been observed successfully.
+- VERIFIED (LOCAL) / VERIFIED (DEPLOYED): the full requirement is observed locally / also on the Azure URL.
+- FAILED: an executed check did not meet its expected result.
+
+Pending procedures are listed in the verification/evidence field; their observed results are entered after execution.
+
+## Inherited records (Lessons 1–8)
+
+| Lesson | Cumulative automated result | Record |
+| --- | --- | --- |
+| 1–2 | 7/7 passed (2026-11-28) | `docs/traceability.md` |
+| 3 | 23/23 passed (2026-11-28) | `docs/lesson-03-traceability.md` |
+| 4 | 32/32 passed (2026-11-28) | `docs/lesson-04-traceability.md` |
+| 5 | 45/45 passed (2026-11-28) | `docs/lesson-05-traceability.md` |
+| 6 | 75/75 passed (2026-11-29) | `docs/lesson-06-traceability.md` |
+| 7 | 92/92 passed (2026-11-29) | `docs/lesson-07-traceability.md` |
+| 8 | 119/119 passed (2026-11-29) | `docs/lesson-08-traceability.md` |
+
+## Lesson 9 requirement and acceptance records
+
+| Requirement / Reference | Implementation / Artifact | Verification / Evidence | Status | Notes |
+| --- | --- | --- | --- | --- |
+| AC-010 | `tests/CampusEvents.Tests/` — 119 retained cases + 18 new Lesson 9 cases in `Lesson09HttpTests.cs` | 2026-11-29, developer's Windows machine: `dotnet test` → TRX `l9.trx`: **137 discovered, 137 passed, 0 failed, 0 skipped**. The slowest case is the rate-limit recovery test (≈7.3 s, real 3-second window). | VERIFIED (LOCAL + CI) | GitHub Actions *CEMS CI* run #1 (id 46324273521), triggered by PR #1 `lesson-09` → `main` on 2026-11-29: **Success** in 11 min 40 s on `windows-2025` with LocalDB (restore, Release build, all tests, publish). PR merge commit `33736e983eb18ef4b8775ea637882b3f2797b631`; Release ZIP SHA-256 `0D7653FF45C40464EC379B2972BA0E2A3742FD8AFDBA1C947DA7D9F9853A28EF`; 2 artifacts (TRX results and Release ZIP). One annotation: a Node.js 20 deprecation warning for `actions/upload-artifact@v4` (informational, no failure). |
+| NFR-SEC-005, AC-009, SRS §11 | `HomeController.Error` sets 500; generic `Views/Shared/Error.cshtml` (heading, `role="alert"` message, "Return to Events", optional Reference); `UseExceptionHandler` outside Development | Automated: `UnexpectedFault_AndDirectErrorRoute_ReturnGeneric500` (test-only fault route with a fictional secret; checks 500, generic content, secret absent). Manual (2026-11-29): Production run on `http://localhost:5050` against a disposable, non-existent LocalDB database `CemsL9Err` → anonymous `/Events`, `/Events/Details/1`, `/Home/Error` = **500** "Something went wrong" with the recovery link; no exception type, SQL, database name, Windows user or connection string in the body. `/Account/Login` = 200. The server log holds the `SqlException 4060` detail. | VERIFIED (LOCAL) | The guide's temporary `throw` in `HomeController.Index` was replaced by the database-outage fault and the test-only fault controller, so no source edit had to be undone. Known behavior: a request that carries a still-valid auth cookie during a database outage gets a 500 with an **empty** body, because Identity's security-stamp check fails again while the error page re-executes. No information leaks. Recorded in `Production-Readiness.md`. |
+| NFR-SEC-001–003, BR-AUT-001–004 | Authorization audit of all controllers: `[Authorize(Roles=Organizer)]` on management actions, `[Authorize(Roles=Administrator)]` on the three Admin controllers, owner predicate before any foreign data, `[ValidateAntiForgeryToken]` on every POST | Direct-route regression tests retained (119 inherited cases) plus Lesson 9 lock-ordering cases; the L8 browser audit of Administrator-only / Organizer-only / dual-role links and forged URLs is still valid (no authorization code changed except the lock refactor, re-tested) | VERIFIED (LOCAL) | — |
+| NFR-SEC-004 | `.gitignore` (bin/obj/artifacts/publish/*.publishsettings), User Secrets, App Service settings | 2026-11-29 tracked-file review (`git ls-files`): no passwords, production connection strings, database files, roster exports or publish profiles | VERIFIED (LOCAL) | An early commit contains a LocalDB trusted connection (no credential). |
+| OPS-ACCOUNT (rate limit) | Policy `account-post` (fixed window, partition = lowercase path + remote IP, 5 per 60 s by default, configurable) on POST Login and Register; 429 with `Retry-After` and a generic message | `AccountPosts_RateLimit_AllowsRefusesAndRecovers` (limit 2, window 3 s): 2 allowed, the 3rd → 429 with Retry-After and no new `AspNetUsers` row, a Login partition independent of Register, recovery after the window | VERIFIED (LOCAL) | Lockout decision in `Production-Readiness.md`. |
+| OPS-HTTP-LOG | `AddHttpLogging` with RequestMethod, RequestPath, ResponseStatusCode, Duration; `CombineLogs`; `UseHttpLogging` before the exception handler | `HttpLogging_RecordsMetadataOnly_ForOk429And500`: entries for 200, 429 and 500 contain method/path/status/duration; the fictional password, antiforgery token, cookie, query value and fault detail are absent | VERIFIED (LOCAL) | Host sink/retention: see `Production-Readiness.md`. |
+| OPS-DATA (security events) | Structured `Security action {Action} by {ActorId} on {TargetType}/{TargetId}: {Outcome}; trace {TraceId}` for OrganizerGrant/OrganizerRemove, AdminEventCancel and a denied RosterRead | `SecurityEvents_AreBoundedAndUseServerResolvedActor`: the actor is the server-resolved user ID; no participant email, display name or password appears | VERIFIED (LOCAL) | — |
+| Application time policy (BR-EVT-002/005, BR-REG-004/006) | `ZonedTimeProvider` / `ApplicationClock`; `Cems:TimeZoneId` required in Production; approved zone **`SA Western Standard Time`** (Puerto Rico, Atlantic Standard Time, UTC−04:00, no DST) | `ZonedTimeProvider_UsesConfiguredZone_NotHostZone`, `ApplicationClock_RequiresAZoneInProduction_AndRejectsUnknownZones`, `Publish_UsesTheApplicationZone_WhenTheHostZoneDiffers` (exactly at start → refused; 1 s before → accepted) | VERIFIED (LOCAL) | Puerto Rico observes no DST, so there are no ambiguous or skipped local times. Zone approved by the developer on 2026-11-29. |
+| NFR-REL-002–003, AC-005 (cross-writer coordination) | `Services/EventWriteLock.cs` shared by Register, registration Cancel, Organizer Publish/Cancel/Edit/Delete and Admin Cancel, each inside a transaction | `LifecycleWriters_ShareTheEventLock_InBothOrders` (10 cases): a separate connection holds `UPDLOCK, HOLDLOCK`; each writer is observed blocked in `sys.dm_exec_requests`, then completes correctly in both orders | VERIFIED (LOCAL) | The last-seat test `CompetingRequests_ForLastSeat_OnlyOnePersists` is retained. |
+| OPS-SUPPLY | Package graph and advisory audit | 2026-11-29: `dotnet package list --vulnerable --include-transitive` → no vulnerable packages in either project (sources: nuget.org and the local SDK feed). App: Identity.EntityFrameworkCore, EF Core Design/SqlServer 10.0.13, System.Security.Cryptography.Pkcs 9.0.21. Tests: Mvc.Testing 10.0.0, TimeProvider.Testing 10.0.0, xunit 2.9.3, Test.Sdk 17.14.1, coverlet 6.0.4. Tool: dotnet-ef 10.0.13. | VERIFIED (LOCAL) | Release ZIP SHA-256 is recorded by CI in the run summary. |
+| NFR-ACC-001–003, NFR-COM-002, OPS-ACCOUNT (manual) | Catalog, Details, Login, Register | 2026-11-29 ≈18:55, Development: 6 × Tab from the catalog reaches the nav links with a visible 3 px focus outline; no unlabeled input/select on the catalog; `h1` "Upcoming Campus Events". At 375 px: `/Events`, `/Events/Details/1`, `/Account/Login`, `/Account/Register` scroll width 371 px (no horizontal scroll). Manual rate limit with the fictional `nobody-l9@example.test`: POSTs 1–5 → 200 "Invalid login attempt.", POSTs 6–7 → **429** "Too many attempts. Please try again later." with `Retry-After: 60`; `GET /Events` meanwhile 200; after the window (18:57:56) → 200 again. | VERIFIED (LOCAL) | Same generic message for every email. |
+| NFR-PER-001 | Public browse/Details | See [Performance](#performance) | PARTIAL | — |
+| NFR-COM-001 | Standard HTML/CSS | 2026-11-29 ≈19:10: **Microsoft Edge 158.0.4370.45** (64-bit, Windows 11 26H2, build 26300) against `http://localhost:5048`: catalog search + Category filter, Details for Library Research Night (capacity 60 / current 0 / remaining 60, Register button), sign-in as `juan@example.test`, My Registrations, Logout — performed by the developer, screenshot reviewed. Second browser: built-in Chromium 156 pane (Lessons 2–9). | VERIFIED (LOCAL) | Both are Chromium-based engines, as Edge and Chrome are; Firefox not tested. |
+| AC-012 | `cems-ci.yml` (Windows runner, LocalDB, Release build, tests, publish, ZIP and SHA-256); `cems-deploy-azure.yml` (CI → OIDC login → `webapps-deploy` → live `/Events` check) | Not executed yet | PARTIAL | Azure host details are in the deployment record below. |
+
+## Performance
+
+| Measurement context | Actual value |
+| --- | --- |
+| Environment and date | 2026-11-29 ≈18:56, developer laptop (Windows 10.0.26300), Development run `http://localhost:5048`, LocalDB `CampusEventsDb`, single user, warm server |
+| Event / current Registration counts | Development dataset: 5 public (Published, upcoming) Events out of ≈67 total; a few current Registrations — far below the SRS 500 / 2,000 |
+| Timing instrument | Built-in Chromium 156 browser pane: `fetch` + `performance.now()`, 1 warm-up + 10 timed anonymous requests each (server time + transfer, no rendering) |
+| Browse `/Events` durations | Size 10: min 7 / median 8 / max 15 ms. Size 50: 7 / 9 / 10 ms. `search=a&pageSize=25`: 7 / 8 / 12 ms. All 200 |
+| Details `/Events/Details/{id}` durations | `/Events/Details/1`: min 6 / median 7 / max 9 ms, 200 |
+| Interpretation | Far under the ≈2 s target, but the SRS dataset (500 Events / 2,000 Registrations) was not loaded, so NFR-PER-001 stays PARTIAL. Because the query pages in SQL (NFR-PER-002), only 10–50 rows are materialized whatever the table size. |
+
+## Deployment record
+
+| Deployment field | Observed value |
+| --- | --- |
+| Host and environment | Azure App Service, Windows, Free F1, .NET 10, `ASPNETCORE_ENVIRONMENT=Production`; Azure SQL Database (free offer) — pending |
+| Live URL | Pending |
+| Application commit and Release artifact | Pending (CI run summary: commit SHA and ZIP SHA-256) |
+| Target schema / migration check | NOT EXECUTED |
+| Startup and smoke-test date | NOT EXECUTED |
+| Actor workflows and persisted-row evidence | NOT EXECUTED |
+| Blocking issues or follow-up | — |
+
+## Evidence context
+
+Date: 2026-11-29 | Environment / dataset: Windows 10.0.26300, .NET SDK 10.0.203 (runtime 10.0.7), `net10.0`, SQL Server Express LocalDB 17.0.1000.7; Development database `CampusEventsDb` with all 4 migrations; tests on per-test GUID databases; fixed test clock 2026-04-15 12:00 in UTC−04 | Procedure: `dotnet build`, `dotnet test --logger trx`, package audit commands, Production-mode run with `--no-launch-profile` and a disposable database, built-in browser pane | Observed outcome: as recorded above | Commit / repository reference: branch `lesson-09`, commit "Lesson 09: Implemented and Verified"
