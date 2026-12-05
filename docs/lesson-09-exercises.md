@@ -60,7 +60,7 @@ SELECT COUNT(*) FROM Events;                         -- expected: works
 CREATE TABLE PrivilegeProbe (Id int);                -- expected: CREATE TABLE permission denied
 ```
 
-Then register for an Event through the live site: success proves that writes work. Result (2026-12-04): writes through `cems_runtime` work on the live site (account registration, Categories, Events created and published, Event registrations created and cancelled); the DDL probe is still to run.
+Then register for an Event through the live site: success proves that writes work. Result (2026-12-04): writes through `cems_runtime` work on the live site (account registration, Categories, Events created and published, Event registrations created and cancelled). Probe as `cems_runtime` in the Azure Query editor: `SELECT COUNT(*) FROM Events` returned 3; `CREATE TABLE PrivilegeProbe` failed with "CREATE TABLE permission denied in database 'cemsdb'". Least privilege confirmed.
 
 ## 5. Tabletop — compromised Administrator account
 

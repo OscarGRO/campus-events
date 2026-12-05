@@ -120,6 +120,6 @@ The schema is applied by the SQL administrator with a reviewed idempotent script
 dotnet ef migrations script --idempotent --project src\CampusEvents --startup-project src\CampusEvents -o artifacts\cems-migrate.sql
 ```
 
-Run it with `sqlcmd ... -I -i artifacts\cems-migrate.sql` as the server admin: `-I` (QUOTED_IDENTIFIER ON) is required by the filtered indexes, otherwise SQL Server stops with error 1934. The SQL firewall allows only the Web App's outbound IPs plus the administrator's current client IP.
+Run it with `sqlcmd ... -I -i artifacts\cems-migrate.sql` as the server admin: `-I` (QUOTED_IDENTIFIER ON) is required by the filtered indexes, otherwise SQL Server stops with error 1934. The SQL firewall allows only the Web App's outbound IPs; the administrator adds their current client IP temporarily for maintenance and removes it afterwards.
 
 The full step-by-step procedure, smoke test and rollback are in [`docs/Operations-SOP.md`](docs/Operations-SOP.md); outages and restores are in [`docs/Recovery-and-Incident-Response.md`](docs/Recovery-and-Incident-Response.md).
