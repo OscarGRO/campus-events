@@ -60,7 +60,7 @@ SELECT COUNT(*) FROM Events;                         -- expected: works
 CREATE TABLE PrivilegeProbe (Id int);                -- expected: CREATE TABLE permission denied
 ```
 
-Then register for an Event through the live site: success proves that writes work. Result: pending (Azure).
+Then register for an Event through the live site: success proves that writes work. Result (2026-12-04): writes through `cems_runtime` work on the live site (account registration, Categories, Events created and published); the Event-registration write and the DDL probe are still to run.
 
 ## 5. Tabletop — compromised Administrator account
 

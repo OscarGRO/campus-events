@@ -2,7 +2,7 @@
 
 CEMS is a server-rendered ASP.NET Core MVC/Razor application with ASP.NET Core Identity, EF Core, SQL Server, project-owned CSS, and an xUnit test project. Course Project #1 (COMP2052), built lesson by lesson (branches `lesson-01` … `lesson-09`, released from `main`).
 
-**Live deployment:** _pending — the Azure URL is added here after the first successful deployment._
+**Live deployment:** <https://cems-oscar-pr-faapeqc3cxcvbfeu.brazilsouth-01.azurewebsites.net> (Azure App Service; the first request after idle can take up to a minute while the free-tier app and database wake up).
 
 ## Repository layout
 
@@ -110,10 +110,16 @@ certutil -hashfile .\artifacts\CampusEvents-Release.tar SHA256
 | `Cems__TimeZoneId` | `SA Western Standard Time` |
 | Connection string `DefaultConnection` (type SQLAzure) | Azure SQL connection for the limited user `cems_runtime` (`db_datareader`, `db_datawriter`) |
 
-GitHub repository secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID`, and the variable `AZURE_WEBAPP_NAME`, are created by Deployment Center (OIDC). The schema is applied by the SQL administrator with a reviewed idempotent script, never by the running application:
+Azure resources (resource group `rg-cems-oscar`): Web App `cems-oscar-pr` in Brazil South, Azure SQL server `sql-cems-oscar` / database `cemsdb` in France Central (Azure for Students only allows a few regions, and the free F1 quota and free SQL offer were not available in the same one). New App Service apps get a unique default hostname (`<name>-<hash>.<region>-01.azurewebsites.net`), so the deploy workflow checks the URL returned by the deploy step instead of building one.
+
+GitHub → Azure sign-in uses OpenID Connect through the user-assigned managed identity `id-cems-github`: two federated credentials trust only `OscarGRO/campus-events`, branch `main`, and the identity has the *Website Contributor* role on the Web App only. The repository secrets `AZURE_CLIENT_ID` (the identity's client ID), `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID`, and the variable `AZURE_WEBAPP_NAME` (`cems-oscar-pr`), were created by hand under Settings → Secrets and variables → Actions. No password, publish profile or client secret is stored in GitHub.
+
+The schema is applied by the SQL administrator with a reviewed idempotent script, never by the running application:
 
 ```cmd
 dotnet ef migrations script --idempotent --project src\CampusEvents --startup-project src\CampusEvents -o artifacts\cems-migrate.sql
 ```
+
+Run it with `sqlcmd ... -I -i artifacts\cems-migrate.sql` as the server admin: `-I` (QUOTED_IDENTIFIER ON) is required by the filtered indexes, otherwise SQL Server stops with error 1934. The SQL firewall allows only the Web App's outbound IPs plus the administrator's current client IP.
 
 The full step-by-step procedure, smoke test and rollback are in [`docs/Operations-SOP.md`](docs/Operations-SOP.md); outages and restores are in [`docs/Recovery-and-Incident-Response.md`](docs/Recovery-and-Incident-Response.md).

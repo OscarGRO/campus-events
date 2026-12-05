@@ -60,13 +60,13 @@ Pending procedures are listed in the verification/evidence field; their observed
 
 | Deployment field | Observed value |
 | --- | --- |
-| Host and environment | Azure App Service, Windows, Free F1, .NET 10, `ASPNETCORE_ENVIRONMENT=Production`; Azure SQL Database (free offer) — pending |
-| Live URL | Pending |
-| Application commit and Release artifact | Pending (CI run summary: commit SHA and ZIP SHA-256) |
-| Target schema / migration check | NOT EXECUTED |
-| Startup and smoke-test date | NOT EXECUTED |
-| Actor workflows and persisted-row evidence | NOT EXECUTED |
-| Blocking issues or follow-up | — |
+| Host and environment | Resource group `rg-cems-oscar` (Azure for Students). Web App `cems-oscar-pr`: Windows App Service, Free F1, .NET 10, Brazil South, `ASPNETCORE_ENVIRONMENT=Production`, `Cems__TimeZoneId=SA Western Standard Time`, connection string `DefaultConnection` for `cems_runtime` set only in App Service. Azure SQL server `sql-cems-oscar` / database `cemsdb` (free offer, auto-pause), France Central; firewall limited to the Web App outbound IPs and the administrator's client IP. GitHub → Azure: OIDC through managed identity `id-cems-github` (federated credentials for `OscarGRO/campus-events`, branch `main`; *Website Contributor* on the Web App only) |
+| Live URL | <https://cems-oscar-pr-faapeqc3cxcvbfeu.brazilsouth-01.azurewebsites.net> (unique default hostname assigned by App Service) |
+| Application commit and Release artifact | *CEMS Azure Deploy* run #2 (id 46348938342, `workflow_dispatch` on `main`, 2026-11-30, 13m46s, success): CI job 12m1s, deploy job 1m40s including the live `/Events` check. Commit `4651aab04057238532297268b5e6a3370dfa1a2c` (merge of PR #1). Artifact `cems-release-4651aab…` 31.7 MB, artifact digest `sha256:ab6c0e417d78c0586ec9126bcc7334e7e195a518336f34e73ed9531401291316`. Run #1 (push on merge) failed at Azure login because the OIDC identity and secrets did not exist yet |
+| Target schema / migration check | 2026-11-29: idempotent script (`dotnet ef migrations script --idempotent`) run by the server admin with `sqlcmd -I`; the first run without `-I` stopped with error 1934 (QUOTED_IDENTIFIER). Verified afterwards: 4 rows in `__EFMigrationsHistory`, 11 tables, 5 application indexes; `cems_runtime` created with `db_datareader` + `db_datawriter` only |
+| Startup and smoke-test date | 2026-11-30: `/Events` answered 200 after deployment (workflow live check and a manual visit). 2026-12-04: partial live smoke test (see next row); full UC-001–UC-008 walkthrough pending |
+| Actor workflows and persisted-row evidence | 2026-12-04 on the live site: UC-002 a new account registered through `/Account/Register` and signed in (row present in `AspNetUsers`); first Administrator bootstrapped by the SQL admin (roles `Organizer` and `Administrator` inserted, then a new sign-in shows Organizer Events and Administration); UC-007 Categories Academic, Sports and Social created; UC-005 three Events saved as Draft, two published; UC-001 the public list shows exactly the two Published Events and the Category filter lists the three Categories. UC-003, UC-004, UC-006 and UC-008 pending participant accounts |
+| Blocking issues or follow-up | Free tier cold start: after idle, the first request can time out while the app and the auto-paused database resume; a reload succeeds. Run #1 failure explained above (no code change needed) |
 
 ## Evidence context
 
