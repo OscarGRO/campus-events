@@ -103,7 +103,9 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-app.UseStaticFiles();
+// Static files are served only by MapStaticAssets() below (build-time manifest: fingerprinted URLs,
+// long-lived caching, precompressed assets). Every file under wwwroot is in that manifest, so the
+// legacy UseStaticFiles() middleware is not needed and would intercept requests before routing.
 app.UseRouting();
 app.UseRateLimiter();
 app.UseAuthentication();
