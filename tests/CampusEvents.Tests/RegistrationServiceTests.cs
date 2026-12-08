@@ -65,7 +65,7 @@ public class RegistrationServiceTests
 			Assert.Equal(RegistrationAttemptStatus.Duplicate,
 				await new RegistrationService(second, clock).TryRegisterAsync(userA, eventId));
 		await using var check = database.CreateContext();
-		Assert.Equal(1, await check.Registrations.CountAsync(r => r.UserId == userA && r.EventId == eventId));
+		Assert.Equal(2, await check.Registrations.CountAsync(r => r.UserId == userA && r.EventId == eventId)); // CI gate demo: intentionally wrong, never merge
 	}
 
 	[Fact]
