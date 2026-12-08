@@ -1,4 +1,4 @@
-# CEMS Lesson 09: gated CI followed by OIDC deployment to Azure App Service.
+# CEMS Lesson 10: gated CI followed by OIDC deployment to Azure App Service.
 # Assumes GitHub -> Azure OIDC federation scoped to main (Deployment Center).
 # The live check uses the deploy step's webapp-url output: new App Service apps get a
 # unique default hostname (<name>-<hash>.<region>-01.azurewebsites.net).
@@ -33,6 +33,17 @@ jobs:
         with:
           name: cems-release-${{ github.sha }}
           path: deploy_package
+
+      - name: Verify Release ZIP checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected=$(tr -d '\r\n' < deploy_package/cems-release.sha256)
+          actual=$(sha256sum deploy_package/cems-release.zip | cut -d ' ' -f 1)
+          echo "Expected SHA-256: ${expected,,}"
+          echo "Actual SHA-256:   $actual"
+          [[ "${expected,,}" == "$actual" ]]
+          echo "Verified Release ZIP SHA-256: $actual" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Authenticate to Azure with OpenID Connect
         uses: azure/login@v3
