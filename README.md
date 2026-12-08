@@ -100,7 +100,7 @@ certutil -hashfile .\artifacts\CampusEvents-Release.tar SHA256
 **CI/CD (GitHub Actions):**
 
 - *CEMS CI* runs on every pull request to `main` and on demand ("Run workflow"). It uses a Windows runner with LocalDB: restore, Release build, all tests (TRX uploaded), publish, then a ZIP with its SHA-256 in the run summary.
-- *CEMS Azure Deploy* runs on every push to `main` and on demand. It calls CI first. Only if CI passes does it sign in to Azure with OpenID Connect (no stored password), deploy exactly the ZIP that CI built, and check that `/Events` answers over HTTPS.
+- *CEMS Azure Deploy* runs on every push to `main` and on demand. It calls CI first. Only if CI passes does it sign in to Azure with OpenID Connect (no stored password), verify the ZIP's SHA-256 against the `cems-release.sha256` file CI uploaded with it, deploy exactly that ZIP, and check that `/Events` answers over HTTPS. A failing test stops CI before any Release ZIP is produced, so nothing can be deployed.
 
 **Azure host** (Azure for Students): Windows App Service, Free F1, .NET 10, plus Azure SQL Database (free offer). App Service settings, set in the portal and never in Git:
 

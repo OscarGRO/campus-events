@@ -23,6 +23,17 @@ Use this procedure for every approved change to the deployed CEMS. Target: Azure
 9. **First Administrator:** register an account through the live site (`/Account/Register`; if the database was paused, the first attempt can fail, so check that the row exists in `AspNetUsers`), then in the Query editor (server admin) create the roles `Organizer` and `Administrator` if absent and insert the account's `AspNetUserRoles` row for `Administrator`. Sign out and in again.
 10. **Record** the live URL in `README.md` and the deployment record in `Project1-Traceability.md`.
 
+## Deployment paths (Lesson 10)
+
+| Path | Who provisions | Who migrates | Who deploys | Status |
+| --- | --- | --- | --- | --- |
+| Manual (portal + `az webapp deploy` of a tested ZIP) | Operator in the portal | Server admin (`sqlcmd -I`) | Operator | NOT EXECUTED — the portal provisioning steps were done, but the application was never uploaded by hand |
+| **Hybrid** (portal provisioning, GitHub Actions deploys) | Operator in the portal | Server admin, reviewed idempotent script | *CEMS Azure Deploy* (OIDC) after CI passes | **EXECUTED — the path used for this release** |
+| Automated (Bicep + provisioning workflow + migration bundle) | Pipeline | Pipeline with a separate migration identity | Pipeline | NOT EXECUTED — candidate listings only; no `infrastructure/` folder in this repository |
+| AI agent-assisted (Codex authors the automation) | Pipeline written by the agent | Same | Same | NOT EXECUTED |
+
+Release integrity: CI writes `cems-release.sha256` next to `cems-release.zip` and uploads both; the deploy job recomputes the ZIP's SHA-256 and stops before signing in to Azure if the two differ. Failure gate: a failing test fails the CI job and skips publish/package/upload, so no ZIP exists for the deploy job (demonstrated 2026-12-07, see `Project1-Traceability.md`).
+
 ## After grading
 
 Delete the resource group (this removes the Web App, the database and its backups) and remove the GitHub secrets and the federated credential. Only do this once the grade is final.
